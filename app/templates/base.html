@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}光伏日发电入仓{% endblock %}</title>
+<style>
+  :root { --blue:#1d4ed8; --bg:#f6f7f9; --line:#d8dde6; --red:#b91c1c; --green:#15803d; --amber:#b45309; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:#1f2937; }
+  header { background:#0f2a5e; color:#fff; padding:14px 28px; display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
+  header .brand { font-size:18px; font-weight:700; }
+  nav a { color:#cdd9f5; text-decoration:none; margin-right:16px; font-size:14px; }
+  nav a:hover { color:#fff; }
+  main { max-width:1080px; margin:24px auto; padding:0 20px; }
+  h1 { font-size:20px; } h2 { font-size:16px; margin:26px 0 10px; }
+  .cards { display:flex; gap:14px; flex-wrap:wrap; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 20px; min-width:150px; flex:1; }
+  .card .num { font-size:26px; font-weight:700; color:var(--blue); }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  table { border-collapse:collapse; width:100%; font-size:13px; background:#fff; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; }
+  th { background:#eef2f8; }
+  form.inline { display:inline; }
+  label { display:block; font-size:13px; margin:8px 0 4px; color:#374151; }
+  input[type=text], input[type=file] { padding:7px 9px; border:1px solid var(--line); border-radius:6px; width:100%; max-width:420px; }
+  button, .btn { background:var(--blue); color:#fff; border:0; border-radius:6px; padding:8px 16px; font-size:13px; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.secondary { background:#475569; }
+  button.danger { background:var(--red); }
+  button:disabled { background:#9ca3af; cursor:not-allowed; }
+  .flash { padding:10px 14px; border-radius:8px; margin:12px 0; font-size:14px; }
+  .flash.error { background:#fef2f2; color:var(--red); border:1px solid #fecaca; }
+  .flash.ok { background:#f0fdf4; color:var(--green); border:1px solid #bbf7d0; }
+  .tag { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:600; }
+  .tag.ready { background:#dcfce7; color:var(--green); }
+  .tag.ambiguous { background:#fef3c7; color:var(--amber); }
+  .tag.infeasible { background:#fee2e2; color:var(--red); }
+  .tag.warehoused { background:#dbeafe; color:var(--blue); }
+  .tag.pending { background:#f1f5f9; color:#475569; }
+  .tag.yes { background:#dcfce7; color:var(--green); }
+  .tag.no { background:#fee2e2; color:var(--red); }
+  .muted { color:#6b7280; font-size:12px; }
+  code { background:#eef2f8; padding:1px 5px; border-radius:4px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:820px){ .grid2 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">☀️ 光伏电站组串日发电入仓</div>
+  <nav>
+    <a href="{{ url_for('main.index') }}">总览</a>
+    <a href="{{ url_for('main.versions_page') }}">版号对照登记</a>
+    <a href="{{ url_for('main.batches_page') }}">日报批次</a>
+    <a href="{{ url_for('main.query_page') }}">按序列号查日报</a>
+  </nav>
+</header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

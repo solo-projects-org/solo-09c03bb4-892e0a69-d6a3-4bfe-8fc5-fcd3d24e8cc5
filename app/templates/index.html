@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>总览</h1>
+<div class="cards">
+  <div class="card"><div class="muted">已登记版号</div><div class="num">{{ stats.versions }}</div></div>
+  <div class="card"><div class="muted">待核批次</div><div class="num">{{ stats.pending }}</div></div>
+  <div class="card"><div class="muted">已入仓批次</div><div class="num">{{ stats.warehoused }}</div></div>
+  <div class="card"><div class="muted">入仓日报明细</div><div class="num">{{ stats.reports }}</div></div>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">操作流程</h2>
+  <ol style="font-size:14px;line-height:1.9">
+    <li>在「版号对照登记」页导入各版 <code>组串号 → 设备序列号</code> 一一对照（CSV），登记后固定。</li>
+    <li>在「日报批次」页上传含组串号、日期、整数瓦时电量的 CSV；有版号按该版核整批，缺版号按上传时已登记的各版逐一核对。</li>
+    <li>预审结论为 <b>可入仓</b> 才能确认；确认时再按当时已入仓明细复核，未通过整批不写。同设备同日等值日报只记一笔。</li>
+    <li>缺版且归属有歧义/无可行版的批次保留原表待核；收到带版日报入仓后自动重查，也可在批次详情手动重查。</li>
+    <li>在「按序列号查日报」页查询已入仓的日报。</li>
+  </ol>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">样例数据</h2>
+  <p class="muted">建议演示顺序：先一键载入样例对照 → 上传 v1 干净批次并确认 → 上传缺版批次看预审/自动重查 → 上传歧义批次看候选归属。</p>
+  <form class="inline" method="post" action="{{ url_for('main.seed_samples') }}">
+    <button type="submit">一键载入样例对照（v1/v2）</button>
+  </form>
+  <table style="margin-top:12px">
+    <tr><th>样例文件</th><th>说明</th><th>下载</th></tr>
+    <tr><td>sample_mapping_v1_v2.csv</td><td>v1、v2 两版组串号↔序列号对照</td><td><a href="{{ url_for('main.sample_file', key='mapping_v1_v2') }}">下载</a></td></tr>
+    <tr><td>sample_batch_v1_clean.csv</td><td>带版号 v1 的正常日报（含两行等值重复演示去重）</td><td><a href="{{ url_for('main.sample_file', key='batch_v1_clean') }}">下载</a></td></tr>
+    <tr><td>sample_batch_unversioned_clean.csv</td><td>缺版号、两版归属一致的日报</td><td><a href="{{ url_for('main.sample_file', key='batch_unversioned_clean') }}">下载</a></td></tr>
+    <tr><td>sample_batch_ambiguous.csv</td><td>缺版号、v1/v2 归属有歧义的日报</td><td><a href="{{ url_for('main.sample_file', key='batch_ambiguous') }}">下载</a></td></tr>
+    <tr><td>sample_batch_v1_conflict.csv</td><td>带版号 v1、同设备同日电量冲突，应整版排除</td><td><a href="{{ url_for('main.sample_file', key='batch_v1_conflict') }}">下载</a></td></tr>
+  </table>
+</div>
+
+<div class="grid2">
+  <div class="panel">
+    <h2 style="margin-top:0">最近批次</h2>
+    <table>
+      <tr><th>#</th><th>文件</th><th>版号</th><th>状态</th><th>预审</th></tr>
+      {% for b in batches %}
+      <tr>
+        <td><a href="{{ url_for('main.batch_detail', id=b.id) }}">{{ b.id }}</a></td>
+        <td>{{ b.filename }}</td>
+        <td>{{ b.declared_version or '缺版' }}</td>
+        <td><span class="tag {{ b.status }}">{{ '已入仓' if b.status=='warehoused' else '待核' }}</span></td>
+        <td>{% if b.outcome %}<span class="tag {{ b.outcome }}">
+          {{ {'ready':'可入仓','ambiguous':'归属歧义','infeasible':'无可行版'}[b.outcome] }}</span>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">还没有批次</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="panel">
+    <h2 style="margin-top:0">最近操作日志</h2>
+    <table>
+      <tr><th>时间</th><th>事件</th><th>批次</th><th>说明</th></tr>
+      {% for l in logs %}
+      <tr><td class="muted">{{ l.ts[5:19] }}</td><td>{{ l.event }}</td><td>{{ l.batch_id or '' }}</td><td>{{ l.detail }}</td></tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">暂无日志</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

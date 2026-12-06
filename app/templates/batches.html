@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>日报批次</h1>
+<div class="panel">
+  <form method="post" action="{{ url_for('main.upload_batch') }}" enctype="multipart/form-data">
+    <label>日报 CSV（列：string_no/组串号、date/日期(YYYY-MM-DD)、wh/电量(整数瓦时)；可选 version/版号列）</label>
+    <input type="file" name="file" accept=".csv" required>
+    <label>版号（可选；填写则整批按该版核对，留空则逐一核对上传时已登记的各版）</label>
+    <input type="text" name="version" placeholder="例如 v1，留空表示缺版号">
+    <div style="margin-top:12px"><button type="submit">上传并预审</button></div>
+  </form>
+</div>
+
+<h2>全部批次</h2>
+<table>
+  <tr><th>#</th><th>文件</th><th>声明版号</th><th>上传时已知版号</th><th>状态</th><th>预审结论</th><th>说明</th><th>上传时间</th><th></th></tr>
+  {% for b in batches %}
+  <tr>
+    <td>{{ b.id }}</td>
+    <td>{{ b.filename }}</td>
+    <td>{{ b.declared_version or '缺版' }}</td>
+    <td class="muted">{{ b.known_versions }}</td>
+    <td><span class="tag {{ b.status }}">{{ '已入仓' if b.status=='warehoused' else '待核' }}</span></td>
+    <td>{% if b.outcome %}<span class="tag {{ b.outcome }}">
+      {{ {'ready':'可入仓','ambiguous':'归属歧义','infeasible':'无可行版'}[b.outcome] }}</span>{% endif %}</td>
+    <td class="muted" style="max-width:260px">{{ b.note }}</td>
+    <td class="muted">{{ b.uploaded_at[5:19] }}</td>
+    <td><a class="btn" href="{{ url_for('main.batch_detail', id=b.id) }}">详情</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="muted">还没有批次</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

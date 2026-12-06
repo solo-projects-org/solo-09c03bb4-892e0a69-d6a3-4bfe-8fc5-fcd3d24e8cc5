@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>版号对照登记（登记后固定，不可覆盖）</h1>
+<div class="panel">
+  <form method="post" action="{{ url_for('main.import_mapping') }}" enctype="multipart/form-data">
+    <label>CSV 文件（列：version/版号、string_no/组串号、serial/设备序列号；无版号列时在下方统一指定）</label>
+    <input type="file" name="file" accept=".csv" required>
+    <label>统一版号（可选，CSV 无版号列时必填）</label>
+    <input type="text" name="version" placeholder="例如 v3">
+    <div style="margin-top:12px"><button type="submit">导入并固定版号对照</button></div>
+  </form>
+</div>
+
+<h2>已登记版号</h2>
+{% for v in versions %}
+<div class="panel">
+  <b>版号 {{ v.version }}</b>
+  <span class="muted">登记于 {{ v.created_at }}，共 {{ v.n }} 条对照</span>
+  <table style="margin-top:8px">
+    <tr><th>组串号</th><th>设备序列号</th></tr>
+    {% for m in detail[v.version] %}
+    <tr><td>{{ m.string_no }}</td><td>{{ m.serial }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="muted">尚未登记任何版号，可回总览页一键载入样例对照。</p>
+{% endfor %}
+{% endblock %}

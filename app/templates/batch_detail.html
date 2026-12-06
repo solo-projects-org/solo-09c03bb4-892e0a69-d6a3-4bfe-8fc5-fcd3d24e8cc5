@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>批次 #{{ batch.id }} 详情</h1>
+<div class="panel">
+  <p>
+    文件：<b>{{ batch.filename }}</b>
+    声明版号：<b>{{ batch.declared_version or '缺版' }}</b>
+    上传时已登记版号：<b>{{ batch.known_versions }}</b><br>
+    状态：
+    <span class="tag {{ batch.status }}">{{ '已入仓' if batch.status=='warehoused' else '待核' }}</span>
+    预审结论：
+    {% if batch.outcome %}
+    <span class="tag {{ batch.outcome }}">
+      {{ {'ready':'可入仓','ambiguous':'归属歧义','infeasible':'无可行版'}[batch.outcome] }}
+    </span>
+    {% endif %}
+  </p>
+  <p class="muted">{{ batch.note }}</p>
+  {% if result.outcome == 'ready' %}
+    <p>拟采用版号：<b>{{ result.target_version }}</b>，拟入仓明细（同设备同日等值只记一笔）：</p>
+    <table style="max-width:640px">
+      <tr><th>设备序列号</th><th>日期</th><th>电量(瓦时)</th></tr>
+      {% for serial, d, wh in result.records %}
+      <tr><td>{{ serial }}</td><td>{{ d }}</td><td>{{ wh }}</td></tr>
+      {% endfor %}
+    </table>
+  {% endif %}
+  <div style="margin-top:14px;display:flex;gap:10px">
+    {% if batch.status == 'pending' %}
+    <form class="inline" method="post" action="{{ url_for('main.confirm_batch', id=batch.id) }}">
+      <button type="submit" {% if result.outcome != 'ready' %}disabled title="预审未通过，不能确认"{% endif %}>确认入仓（按当前入仓明细再复核）</button>
+    </form>
+    {% endif %}
+    {% if not batch.declared_version and batch.status == 'pending' %}
+    <form class="inline" method="post" action="{{ url_for('main.recheck_batch', id=batch.id) }}">
+      <button class="secondary" type="submit">按已入仓明细重查</button>
+    </form>
+    {% endif %}
+    <a class="btn" style="background:#475569" href="{{ url_for('main.batches_page') }}">返回批次列表</a>
+  </div>
+</div>
+
+<h2>原始日报行（完整保留）</h2>
+<table>
+  <tr><th>行号</th><th>组串号</th><th>日期</th><th>电量(瓦时)</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.line_no }}</td><td>{{ r.string_no }}</td><td>{{ r.date }}</td><td>{{ r.wh }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>按版核对视图（候选归属 / 冲突行）</h2>
+{% for version, vrows in view_map.items() %}
+<div class="panel">
+  <b>版号 {{ version }}</b>
+  <span class="tag {{ 'yes' if view_meta[version].feasible else 'no' }}">
+    {{ '可行版' if view_meta[version].feasible else '已排除' }}
+  </span>
+  <span class="muted">{{ view_meta[version].reason or '组串号全部命中且无电量冲突' }}</span>
+  <table style="margin-top:8px">
+    <tr><th>原表行</th><th>组串号</th><th>日期</th><th>电量</th><th>归属设备序列号</th><th>标记</th></tr>
+    {% for v in vrows %}
+    <tr>
+      <td>{{ v.row_id }}</td><td>{{ v.string_no }}</td>
+      <td>{{ v.date }}</td><td>{{ v.wh }}</td>
+      <td>{{ v.serial or '—' }}</td>
+      <td>
+        {% if v.serial is none %}<span class="tag no">版内查无组串号</span>{% endif %}
+        {% if v.wh_conflict %}<span class="tag no">同设备同日电量冲突</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="muted">没有可核对的已登记版号（上传时库中尚无版号登记）。请先登记版号，再点“重查”。</p>
+{% endfor %}
+{% endblock %}
